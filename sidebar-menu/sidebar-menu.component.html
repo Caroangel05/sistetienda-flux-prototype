@@ -1,0 +1,118 @@
+<!-- Overlay (cierra el menú al hacer clic fuera) -->
+<div
+  class="sidebar-menu__overlay"
+  [class.sidebar-menu__overlay--visible]="isOpen"
+  (click)="close()"
+  aria-hidden="true"
+></div>
+
+<!-- Panel lateral -->
+<aside
+  class="sidebar-menu"
+  [class.sidebar-menu--open]="isOpen"
+  role="navigation"
+  aria-label="Menú lateral"
+>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <div class="sidebar-menu__header">
+    <h2 class="sidebar-menu__title">Menu</h2>
+
+    <!-- iconButton Ghost -->
+    <button
+      class="sidebar-menu__close"
+      type="button"
+      (click)="close()"
+      aria-label="Cerrar menú"
+    >
+      <span class="material-icons" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <hr class="sidebar-menu__divider" />
+
+  <!-- ── Navegación ─────────────────────────────────────────────────────── -->
+  <nav class="sidebar-menu__nav">
+    <ul class="sidebar-menu__list" role="list">
+
+      <!-- Ítems simples -->
+      <li
+        *ngFor="let item of navItems"
+        class="sidebar-menu__item"
+        [class.sidebar-menu__item--active]="activeItemId === item.id"
+      >
+        <button
+          class="sidebar-menu__item-btn"
+          type="button"
+          (click)="selectItem(item.id)"
+          [attr.aria-current]="activeItemId === item.id ? 'page' : null"
+        >
+          <span class="material-icons sidebar-menu__item-icon" aria-hidden="true">
+            {{ item.icon }}
+          </span>
+          <span class="sidebar-menu__item-label">{{ item.label }}</span>
+        </button>
+      </li>
+
+      <!-- Secciones desplegables (accordion) -->
+      <li
+        *ngFor="let section of accordionSections"
+        class="sidebar-menu__item sidebar-menu__item--accordion"
+        [class.sidebar-menu__item--expanded]="section.isExpanded"
+      >
+        <button
+          class="sidebar-menu__item-btn sidebar-menu__accordion-trigger"
+          type="button"
+          (click)="toggleSection(section)"
+          [attr.aria-expanded]="section.isExpanded"
+        >
+          <span class="material-icons sidebar-menu__item-icon" aria-hidden="true">
+            {{ section.icon }}
+          </span>
+          <span class="sidebar-menu__item-label">{{ section.label }}</span>
+          <span class="material-icons sidebar-menu__chevron" aria-hidden="true">
+            expand_more
+          </span>
+        </button>
+
+        <ul
+          class="sidebar-menu__submenu"
+          [class.sidebar-menu__submenu--open]="section.isExpanded"
+          role="list"
+        >
+          <li
+            *ngFor="let child of section.children"
+            class="sidebar-menu__subitem"
+            [class.sidebar-menu__subitem--active]="activeItemId === child.id"
+          >
+            <button
+              class="sidebar-menu__subitem-btn"
+              type="button"
+              (click)="selectItem(child.id)"
+              [attr.aria-current]="activeItemId === child.id ? 'page' : null"
+            >
+              {{ child.label }}
+            </button>
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </nav>
+
+  <!-- ── Footer: Cerrar Sesión ──────────────────────────────────────────── -->
+  <div class="sidebar-menu__footer">
+    <hr class="sidebar-menu__divider" />
+
+    <!-- commonButton Ghost Destruction -->
+    <button
+      class="sidebar-menu__logout"
+      type="button"
+      (click)="logout()"
+    >
+      <span class="material-icons" aria-hidden="true">logout</span>
+      Cerrar Sesión
+    </button>
+  </div>
+
+</aside>
