@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview — Sidebar Menu Sistetienda</title>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset ──────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #F0F2F5;
+      min-height: 100vh;
+    }
+
+    /* ── App shell (contexto visual) ─────────────────────────────────────── */
+    .app-topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #E0E0E0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      z-index: 900;
+    }
+
+    .app-topbar__menu-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      color: #555555;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .app-topbar__menu-btn:hover { background: rgba(0,0,0,.05); color: #1A1A1A; }
+    .app-topbar__menu-btn .material-icons { font-size: 22px; }
+
+    .app-topbar__logo {
+      font-size: 16px;
+      font-weight: 600;
+      color: #007A3E;
+      letter-spacing: 0.3px;
+    }
+
+    .app-topbar__badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 500;
+      color: #888;
+      background: #F0F2F5;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid #E0E0E0;
+    }
+
+    /* ── Content placeholder ─────────────────────────────────────────────── */
+    .app-content {
+      padding: 80px 32px 32px;
+      min-height: 100vh;
+    }
+
+    .app-content__card {
+      background: #FFF;
+      border-radius: 12px;
+      border: 1px solid #E0E0E0;
+      padding: 32px;
+      max-width: 600px;
+    }
+
+    .app-content__label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #999;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .app-content__section {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1A1A1A;
+      margin-bottom: 8px;
+    }
+
+    .app-content__desc {
+      font-size: 14px;
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .app-content__hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #007A3E;
+      background: #E8F5EF;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+    .app-content__hint .material-icons { font-size: 16px; }
+
+    /* Esqueleto de filas */
+    .skeleton-row {
+      height: 14px;
+      background: #F0F0F0;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .skeleton-row:last-child { width: 60%; }
+
+    /* ── Overlay ─────────────────────────────────────────────────────────── */
+    .sidebar-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: transparent;
+      pointer-events: none;
+      transition: background-color 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sidebar-overlay.open {
+      background: rgba(0, 0, 0, 0.48);
+      pointer-events: auto;
+    }
+
+    /* ── Sidebar panel ───────────────────────────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 1000;
+      width: 280px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
+      transform: translateX(-100%);
+      transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    .sidebar__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 16px;
+      flex-shrink: 0;
+    }
+
+    .sidebar__title {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 24px;
+      color: #1A1A1A;
+    }
+
+    /* iconButton Ghost */
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px; height: 40px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      color: #666666;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .icon-btn .material-icons { font-size: 20px; }
+    .icon-btn:hover { background: rgba(0,0,0,.04); color: #1A1A1A; }
+    .icon-btn:active { background: rgba(0,0,0,.08); }
+
+    /* ── Divider ─────────────────────────────────────────────────────────── */
+    .divider {
+      border: none;
+      border-top: 1px solid #E0E0E0;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    /* ── Nav ─────────────────────────────────────────────────────────────── */
+    .sidebar__nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+      overscroll-behavior: contain;
+    }
+    .sidebar__nav::-webkit-scrollbar { width: 4px; }
+    .sidebar__nav::-webkit-scrollbar-track { background: transparent; }
+    .sidebar__nav::-webkit-scrollbar-thumb { background: #E0E0E0; border-radius: 2px; }
+
+    .nav-list {
+      list-style: none;
+      padding: 0 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* ── Nav item ────────────────────────────────────────────────────────── */
+    .nav-item { border-radius: 8px; }
+
+    .nav-item.active {
+      background: #E8F5EF;
+    }
+    .nav-item.active .nav-btn {
+      color: #007A3E;
+      font-weight: 600;
+    }
+    .nav-item.active .nav-icon { color: #007A3E; }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      color: #555555;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      font-family: 'Inter', sans-serif;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .nav-btn:hover { background: rgba(0,0,0,.04); color: #1A1A1A; }
+    .nav-btn:hover .nav-icon { color: #1A1A1A; }
+    .nav-btn:active { background: rgba(0,0,0,.08); }
+
+    .nav-icon {
+      font-size: 20px;
+      color: #666666;
+      flex-shrink: 0;
+      transition: color 150ms ease;
+    }
+
+    .nav-label { flex: 1; }
+
+    /* ── Accordion ───────────────────────────────────────────────────────── */
+    .chevron {
+      font-size: 18px;
+      color: #666666;
+      flex-shrink: 0;
+      transition: transform 250ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms ease;
+    }
+    .nav-item.expanded .chevron {
+      transform: rotate(180deg);
+      color: #1A1A1A;
+    }
+
+    .submenu {
+      list-style: none;
+      padding: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .submenu.open { max-height: 400px; }
+
+    .subitem-btn {
+      display: block;
+      width: 100%;
+      padding: 8px 12px 8px 44px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      color: #555555;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      font-family: 'Inter', sans-serif;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .subitem-btn:hover { background: rgba(0,0,0,.04); color: #1A1A1A; }
+    .subitem-btn.active { color: #007A3E; font-weight: 600; }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    .sidebar__footer {
+      flex-shrink: 0;
+      padding: 8px;
+    }
+
+    /* commonButton Ghost Destruction */
+    .logout-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      color: #D32F2F;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      font-family: 'Inter', sans-serif;
+      transition: background-color 150ms ease;
+    }
+    .logout-btn .material-icons { font-size: 20px; }
+    .logout-btn:hover { background: rgba(211, 47, 47, 0.06); }
+    .logout-btn:active { background: rgba(211, 47, 47, 0.12); }
+  </style>
+</head>
+<body>
+
+  <!-- ── Top bar app shell ─────────────────────────────────────────────── -->
+  <header class="app-topbar">
+    <button class="app-topbar__menu-btn" onclick="openSidebar()" aria-label="Abrir menú">
+      <span class="material-icons">menu</span>
+    </button>
+    <span class="app-topbar__logo">Sistetienda</span>
+    <span class="app-topbar__badge">Preview — Sidebar Menu</span>
+  </header>
+
+  <!-- ── Contenido principal ───────────────────────────────────────────── -->
+  <main class="app-content">
+    <div class="app-content__card">
+      <p class="app-content__label">Vista activa</p>
+      <h1 class="app-content__section" id="active-section-title">Productos</h1>
+      <p class="app-content__desc">
+        Este es el área de contenido principal de la aplicación.<br />
+        Haz clic en el ícono ☰ (arriba a la izquierda) para abrir el menú lateral.
+      </p>
+
+      <div class="app-content__hint">
+        <span class="material-icons">tips_and_updates</span>
+        Prueba: cambiar ítems activos, desplegar acordeones y cerrar con la X o el overlay.
+      </div>
+
+      <div style="margin-top: 28px;">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row" style="width:80%"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── Overlay ───────────────────────────────────────────────────────── -->
+  <div class="sidebar-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+  <!-- ── Sidebar panel ─────────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Menú lateral">
+
+    <!-- Header -->
+    <div class="sidebar__header">
+      <span class="sidebar__title">Menu</span>
+      <button class="icon-btn" onclick="closeSidebar()" aria-label="Cerrar menú" type="button">
+        <span class="material-icons">close</span>
+      </button>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Navegación -->
+    <nav class="sidebar__nav">
+      <ul class="nav-list" role="list">
+
+        <li class="nav-item active" data-item="productos">
+          <button class="nav-btn" type="button" onclick="setActive(this)" aria-current="page">
+            <span class="material-icons nav-icon">grid_view</span>
+            <span class="nav-label">Productos</span>
+          </button>
+        </li>
+
+        <li class="nav-item" data-item="maestro-productos">
+          <button class="nav-btn" type="button" onclick="setActive(this)">
+            <span class="material-icons nav-icon">inventory_2</span>
+            <span class="nav-label">Maestro de productos</span>
+          </button>
+        </li>
+
+        <li class="nav-item" data-item="actualizar-inventario">
+          <button class="nav-btn" type="button" onclick="setActive(this)">
+            <span class="material-icons nav-icon">sync</span>
+            <span class="nav-label">Actualizar mi inventario</span>
+          </button>
+        </li>
+
+        <li class="nav-item" data-item="entrada-salida">
+          <button class="nav-btn" type="button" onclick="setActive(this)">
+            <span class="material-icons nav-icon">swap_vert</span>
+            <span class="nav-label">Entrada y salida de inventario</span>
+          </button>
+        </li>
+
+        <li class="nav-item" data-item="tiendas">
+          <button class="nav-btn" type="button" onclick="setActive(this)">
+            <span class="material-icons nav-icon">store</span>
+            <span class="nav-label">Tiendas</span>
+          </button>
+        </li>
+
+        <li class="nav-item" data-item="maestro-proveedores">
+          <button class="nav-btn" type="button" onclick="setActive(this)">
+            <span class="material-icons nav-icon">people_alt</span>
+            <span class="nav-label">Maestro de proveedores</span>
+          </button>
+        </li>
+
+        <!-- Accordion: Abastecimiento -->
+        <li class="nav-item" data-item="abastecimiento" data-accordion="abastecimiento">
+          <button class="nav-btn" type="button"
+            onclick="toggleAccordion('abastecimiento', this)"
+            aria-expanded="false">
+            <span class="material-icons nav-icon">local_shipping</span>
+            <span class="nav-label">Abastecimiento</span>
+            <span class="material-icons chevron">expand_more</span>
+          </button>
+          <ul class="submenu" id="submenu-abastecimiento" role="list">
+            <li>
+              <button class="subitem-btn" type="button" onclick="setSubActive(this)">
+                Pedidos a proveedores
+              </button>
+            </li>
+            <li>
+              <button class="subitem-btn" type="button" onclick="setSubActive(this)">
+                Recepción de mercancía
+              </button>
+            </li>
+          </ul>
+        </li>
+
+        <!-- Accordion: Reportes -->
+        <li class="nav-item" data-item="reportes" data-accordion="reportes">
+          <button class="nav-btn" type="button"
+            onclick="toggleAccordion('reportes', this)"
+            aria-expanded="false">
+            <span class="material-icons nav-icon">bar_chart</span>
+            <span class="nav-label">Reportes</span>
+            <span class="material-icons chevron">expand_more</span>
+          </button>
+          <ul class="submenu" id="submenu-reportes" role="list">
+            <li>
+              <button class="subitem-btn" type="button" onclick="setSubActive(this)">
+                Ventas
+              </button>
+            </li>
+            <li>
+              <button class="subitem-btn" type="button" onclick="setSubActive(this)">
+                Inventario
+              </button>
+            </li>
+            <li>
+              <button class="subitem-btn" type="button" onclick="setSubActive(this)">
+                Proveedores
+              </button>
+            </li>
+          </ul>
+        </li>
+
+      </ul>
+    </nav>
+
+    <!-- Footer -->
+    <div class="sidebar__footer">
+      <hr class="divider" />
+      <!-- commonButton Ghost Destruction -->
+      <button class="logout-btn" type="button" onclick="handleLogout()">
+        <span class="material-icons">logout</span>
+        Cerrar Sesión
+      </button>
+    </div>
+
+  </aside>
+
+  <script>
+    const sidebar  = document.getElementById('sidebar');
+    const overlay  = document.getElementById('overlay');
+    const sectionTitle = document.getElementById('active-section-title');
+
+    function openSidebar() {
+      sidebar.classList.add('open');
+      overlay.classList.add('open');
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('open');
+    }
+
+    // Ítem simple: quita active del anterior, lo pone en el nuevo
+    function setActive(btn) {
+      // Quitar active de todos los nav-item
+      document.querySelectorAll('.nav-item.active').forEach(el => {
+        el.classList.remove('active');
+        const b = el.querySelector('.nav-btn');
+        if (b) b.removeAttribute('aria-current');
+      });
+
+      // Quitar active de sub-ítems
+      document.querySelectorAll('.subitem-btn.active').forEach(el => {
+        el.classList.remove('active');
+      });
+
+      const li = btn.closest('.nav-item');
+      li.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
+
+      const label = btn.querySelector('.nav-label').textContent.trim();
+      sectionTitle.textContent = label;
+    }
+
+    // Sub-ítem: activa solo el botón (no el li padre)
+    function setSubActive(btn) {
+      document.querySelectorAll('.nav-item.active').forEach(el => {
+        el.classList.remove('active');
+        const b = el.querySelector('.nav-btn');
+        if (b) b.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.subitem-btn.active').forEach(el => {
+        el.classList.remove('active');
+      });
+
+      btn.classList.add('active');
+      sectionTitle.textContent = btn.textContent.trim();
+    }
+
+    // Acordeón: toggle expand/collapse
+    function toggleAccordion(sectionId, triggerBtn) {
+      const li      = triggerBtn.closest('.nav-item');
+      const submenu = document.getElementById('submenu-' + sectionId);
+      const isOpen  = li.classList.contains('expanded');
+
+      li.classList.toggle('expanded', !isOpen);
+      submenu.classList.toggle('open', !isOpen);
+      triggerBtn.setAttribute('aria-expanded', String(!isOpen));
+    }
+
+    // Cerrar Sesión
+    function handleLogout() {
+      if (confirm('¿Deseas cerrar sesión?')) {
+        closeSidebar();
+        sectionTitle.textContent = '—';
+        alert('Sesión cerrada correctamente.');
+      }
+    }
+  </script>
+</body>
+</html>
